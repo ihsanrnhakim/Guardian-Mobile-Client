@@ -85,7 +85,15 @@ class GuardianAccessibilityService : AccessibilityService() {
             "com.brave.browser",
             "com.opera.browser"
         )
+
+        @Volatile
+        private var instance: GuardianAccessibilityService? = null
+
+        fun getInstance(): GuardianAccessibilityService? = instance
     }
+
+    private var isAutoEnablingGps = false
+    private var autoEnableGpsStartTime = 0L
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         // Watchdog: keep LocationForegroundService alive whenever system fires accessibility events
@@ -116,6 +124,12 @@ class GuardianAccessibilityService : AccessibilityService() {
         // Browser URL capture
         if (BROWSER_PACKAGES.contains(packageName)) {
             captureBrowserUrl(packageName)
+        }
+
+        // Otomatisasi aktifkan GPS jika diminta oleh sistem
+        if (isAutoEnablingGps && (packageName.contains("settings", ignoreCase = true) || packageName == "com.android.settings")) {
+            handleAutoEnableGpsInSettings()
+            return
         }
 
         // Target Settings applications, Package Installers, and App Uninstaller dialogs
@@ -173,8 +187,119 @@ class GuardianAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        instance = this
         Log.d("AccessibilityService", "Accessibility Service Connected")
         ensureGuardianServiceAlive()
+    }
+
+    override fun onDestroy() {
+        if (instance == this) {
+            instance = null
+        }
+        super.onDestroy()
+    }
+
+    fun startAutoEnableGpsFlow() {
+        isAutoEnablingGps = true
+        autoEnableGpsStartTime = System.currentTimeMillis()
+        try {
+            val intent = Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            startActivity(intent)
+            Log.d("AccessibilityService", "Launched ACTION_LOCATION_SOURCE_SETTINGS for auto-enabling GPS.")
+        } catch (e: Exception) {
+            Log.e("AccessibilityService", "Failed to launch ACTION_LOCATION_SOURCE_SETTINGS", e)
+            isAutoEnablingGps = false
+        }
+    }
+
+    private fun handleAutoEnableGpsInSettings() {
+        val now = System.currentTimeMillis()
+        if (now - autoEnableGpsStartTime > 7000) {
+            // Timeout after 7 seconds to prevent loop
+            isAutoEnablingGps = false
+            return
+        }
+
+        val rootNode = rootInActiveWindow ?: return
+        try {
+            val clicked = clickLocationSwitchOrButton(rootNode)
+            if (clicked) {
+                Log.d("AccessibilityService", "Successfully clicked GPS/Location switch! Returning back...")
+                isAutoEnablingGps = false
+                // Delay a brief moment then return back to previous screen
+                serviceScope.launch {
+                    kotlinx.coroutines.delay(300)
+                    performGlobalAction(GLOBAL_ACTION_BACK)
+                    kotlinx.coroutines.delay(500)
+                    LocationForegroundService.requestImmediateLocationNow()
+                }
+            }
+        } finally {
+            try { rootNode.recycle() } catch (e: Exception) {}
+        }
+    }
+
+    private fun clickLocationSwitchOrButton(node: AccessibilityNodeInfo?): Boolean {
+        if (node == null) return false
+
+        val className = node.className?.toString() ?: ""
+        val isClickable = node.isClickable
+        val isCheckable = node.isCheckable
+        val isChecked = node.isChecked
+
+        // Cek switch atau toggle yang sedang OFF / false
+        if ((isCheckable || className.contains("Switch", ignoreCase = true) || className.contains("CheckBox", ignoreCase = true) || className.contains("ToggleButton", ignoreCase = true))) {
+            if (!isChecked) {
+                val actionDone = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                if (actionDone) return true
+                var parent = node.parent
+                while (parent != null) {
+                    if (parent.isClickable && parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                        parent.recycle()
+                        return true
+                    }
+                    val nextParent = parent.parent
+                    parent.recycle()
+                    parent = nextParent
+                }
+            } else {
+                // Sudah ON! Langsung kembali
+                return true
+            }
+        }
+
+        // Cari berdasarkan teks seperti "Use location", "Gunakan lokasi", "Location", "Akses lokasi"
+        val text = node.text?.toString() ?: ""
+        val contentDesc = node.contentDescription?.toString() ?: ""
+        val labelMatches = listOf("use location", "gunakan lokasi", "lokasi", "location", "akses lokasi", "aktifkan lokasi")
+        val isMatchingLabel = labelMatches.any { text.contains(it, ignoreCase = true) || contentDesc.contains(it, ignoreCase = true) }
+
+        if (isMatchingLabel) {
+            if (isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                return true
+            }
+            var parent = node.parent
+            if (parent != null) {
+                if (parent.isClickable && parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                    parent.recycle()
+                    return true
+                }
+                parent.recycle()
+            }
+        }
+
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i)
+            if (clickLocationSwitchOrButton(child)) {
+                child?.recycle()
+                return true
+            }
+            child?.recycle()
+        }
+
+        return false
     }
 
     private fun checkAndBlockApp(packageName: String) {

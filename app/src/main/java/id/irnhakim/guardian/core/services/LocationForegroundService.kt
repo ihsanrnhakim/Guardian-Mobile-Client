@@ -47,6 +47,9 @@ class LocationForegroundService : Service() {
 
     fun requestImmediateLocation() {
         try {
+            // Pastikan GPS aktif. Jika mati, sistem akan mencoba menyalakannya secara otomatis
+            id.irnhakim.guardian.core.utils.GpsAutoEnabler.ensureGpsEnabled(this)
+
             val currentRequest = CurrentLocationRequest.Builder()
                 .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
                 .setMaxUpdateAgeMillis(5000)
