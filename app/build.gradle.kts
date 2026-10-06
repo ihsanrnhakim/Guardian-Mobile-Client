@@ -33,8 +33,8 @@ android {
             )
         }
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.11:3008/api/v1\"")
-            buildConfigField("String", "WS_URL", "\"http://192.168.1.11:3008\"")
+            buildConfigField("String", "API_BASE_URL", "\"https://api.irnhakim.my.id/api/v1\"")
+            buildConfigField("String", "WS_URL", "\"https://api.irnhakim.my.id\"")
         }
     }
 
