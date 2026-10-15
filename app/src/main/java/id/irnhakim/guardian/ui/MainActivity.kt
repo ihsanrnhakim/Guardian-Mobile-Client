@@ -34,6 +34,32 @@ class MainActivity : ComponentActivity() {
         // Explicitly touch viewModel so lazy by viewModels() initializes immediately
         viewModel.autoRegister()
 
+        // Fetch current FCM token if available
+        try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+                .addOnCompleteListener { task ->
+                    if (task.isSuccessful && !task.result.isNullOrEmpty()) {
+                        val token = task.result
+                        android.util.Log.d("MainActivity", "Fetched FCM token on startup: ${token.take(10)}...")
+                        lifecycleScope.launch {
+                            preferences.saveFcmToken(token)
+                            val deviceId = preferences.getServerDeviceIdSync()
+                            if (!deviceId.isNullOrEmpty()) {
+                                try {
+                                    val api = (application as? id.irnhakim.guardian.GuardianApp)
+                                    // Update device via ViewModel or Api
+                                    viewModel.autoRegister()
+                                } catch (e: Exception) {
+                                    // Ignore
+                                }
+                            }
+                        }
+                    }
+                }
+        } catch (e: Exception) {
+            android.util.Log.w("MainActivity", "Failed to retrieve FCM token on start: ${e.message}")
+        }
+
         // Automatically start service and schedule workers as soon as device is registered
         lifecycleScope.launch {
             preferences.serverDeviceId.collect { deviceId ->

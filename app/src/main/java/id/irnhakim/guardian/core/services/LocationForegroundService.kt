@@ -219,6 +219,10 @@ class LocationForegroundService : Service() {
             instance?.syncPermissions()
         }
 
+        fun triggerSyncNow(target: String = "all") {
+            instance?.socketManager?.triggerSync(target)
+        }
+
         fun start(context: Context) {
             val hasLocation = androidx.core.content.ContextCompat.checkSelfPermission(
                 context,

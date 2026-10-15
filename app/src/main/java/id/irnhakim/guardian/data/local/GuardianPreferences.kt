@@ -21,7 +21,10 @@ class GuardianPreferences @Inject constructor(
         val KEY_SERVER_URL = stringPreferencesKey("server_url")
         val KEY_BLOCKED_APPS = stringPreferencesKey("blocked_apps")
         val KEY_ANTI_UNINSTALL_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("anti_uninstall_enabled")
+        val KEY_FCM_TOKEN = stringPreferencesKey("fcm_token")
     }
+
+    val fcmToken: Flow<String?> = dataStore.data.map { it[KEY_FCM_TOKEN] }
 
     val deviceId: Flow<String?> = dataStore.data.map { it[KEY_DEVICE_ID] }
     val serverDeviceId: Flow<String?> = dataStore.data.map { it[KEY_SERVER_DEVICE_ID] }
@@ -59,6 +62,11 @@ class GuardianPreferences @Inject constructor(
     fun getServerDeviceIdSync(): String? = runBlocking { dataStore.data.first()[KEY_SERVER_DEVICE_ID] }
     fun getServerUrlSync(): String? = runBlocking { dataStore.data.first()[KEY_SERVER_URL] }
     fun isAntiUninstallEnabledSync(): Boolean = runBlocking { dataStore.data.first()[KEY_ANTI_UNINSTALL_ENABLED] ?: true }
+    fun getFcmTokenSync(): String? = runBlocking { dataStore.data.first()[KEY_FCM_TOKEN] }
+
+    suspend fun saveFcmToken(token: String) {
+        dataStore.edit { it[KEY_FCM_TOKEN] = token }
+    }
 
     suspend fun setAntiUninstallEnabled(enabled: Boolean) {
         dataStore.edit { it[KEY_ANTI_UNINSTALL_ENABLED] = enabled }

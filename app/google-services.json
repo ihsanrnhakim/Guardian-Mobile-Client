@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "728270051562",
+    "project_id": "guardian-parental-contro-fe1bf",
+    "storage_bucket": "guardian-parental-contro-fe1bf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:728270051562:android:bf1dd91a4b63002d7b9f93",
+        "android_client_info": {
+          "package_name": "id.irnhakim.guardian"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyALQuqyFZEkZikZ3hqxAYucr8tirqOPBS8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

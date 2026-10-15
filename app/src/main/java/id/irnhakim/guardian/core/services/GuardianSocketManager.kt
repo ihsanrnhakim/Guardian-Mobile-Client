@@ -166,7 +166,7 @@ class GuardianSocketManager(
         }
     }
 
-    private fun triggerSync(target: String = "all") {
+    fun triggerSync(target: String = "all") {
         when (target) {
             "all" -> {
                 syncBattery()

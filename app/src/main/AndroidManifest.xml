@@ -103,6 +103,15 @@
             </intent-filter>
         </service>
 
+        <!-- Firebase Cloud Messaging Service -->
+        <service
+            android:name=".core.services.GuardianFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Boot receiver -->
         <receiver
             android:name=".core.receivers.BootReceiver"
@@ -111,6 +120,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
 

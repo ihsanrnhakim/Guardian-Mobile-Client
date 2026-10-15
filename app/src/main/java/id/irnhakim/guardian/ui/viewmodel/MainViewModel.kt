@@ -39,7 +39,8 @@ class MainViewModel @Inject constructor(
                     ?: Generators.randomBasedGenerator().generate().toString()
                         .also { preferences.saveDeviceId(it) }
 
-                Log.d("MainViewModel", "Registering device: deviceId=$deviceId")
+                val fcmToken = preferences.getFcmTokenSync()
+                Log.d("MainViewModel", "Registering device: deviceId=$deviceId, fcmToken=${fcmToken?.take(10)}...")
                 val response = api.registerDevice(
                     RegisterDeviceRequest(
                         deviceId = deviceId,
@@ -48,6 +49,7 @@ class MainViewModel @Inject constructor(
                         model = Build.MODEL,
                         androidVersion = Build.VERSION.RELEASE,
                         securityPatch = Build.VERSION.SECURITY_PATCH,
+                        fcmToken = fcmToken,
                         permissions = PermissionUtils.getPermissionChecklist(getApplication()),
                     )
                 )
